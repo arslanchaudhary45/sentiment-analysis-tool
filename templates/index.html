@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat"><div class="label">Reviews saved</div><div class="value">{{ stats.total }}</div></div>
+  <div class="stat"><div class="label">Positive</div><div class="value green">{{ stats.positive }}</div></div>
+  <div class="stat"><div class="label">Negative</div><div class="value red">{{ stats.negative }}</div></div>
+  <div class="stat"><div class="label">Neutral</div><div class="value">{{ stats.neutral }}</div></div>
+  <div class="stat"><div class="label">Average score</div><div class="value">{{ stats.average_score }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Classify a review</h2>
+  <p class="help">A lexicon-based classifier scores sentiment words (with intensifiers like "very" and negations like "not good"), then labels the text positive, negative or neutral.</p>
+  <form method="post" action="{{ url_for('classify') }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="text">Review text</label>
+        <textarea id="text" name="text" rows="3" placeholder="e.g. I loved this product — it works perfectly and the support team was so helpful!">{{ text }}</textarea>
+      </div>
+    </div>
+    <button class="btn" type="submit">Classify</button>
+  </form>
+  {% if result %}
+  <h3>Result: <span class="badge {{ 'green' if result.label == 'positive' else 'red' if result.label == 'negative' else 'gray' }}">{{ result.label }}</span> (score {{ result.score }})</h3>
+  <p>{{ result.explanation }}</p>
+  <p><strong>Positive words:</strong> {{ result.positive_words|join(', ') or 'none' }}<br>
+  <strong>Negative words:</strong> {{ result.negative_words|join(', ') or 'none' }}</p>
+  <form method="post" action="{{ url_for('save') }}">
+    <input type="hidden" name="text" value="{{ result.text }}">
+    <button class="btn secondary" type="submit">Save this review</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Batch analysis</h2>
+  <p class="help">Paste one review per line to classify them all at once and see the overall picture.</p>
+  <form method="post" action="{{ url_for('batch') }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="texts">Reviews (one per line)</label>
+        <textarea id="texts" name="texts" rows="5" placeholder="I loved it!&#10;Terrible service, never again.&#10;It was okay, nothing special."></textarea>
+      </div>
+    </div>
+    <button class="btn secondary" type="submit">Analyze batch</button>
+  </form>
+  {% if batch %}
+  <h3>Overall: <span class="badge {{ 'green' if batch.overall == 'positive' else 'red' if batch.overall == 'negative' else 'gray' }}">{{ batch.overall }}</span> — {{ batch.counts.positive }} positive, {{ batch.counts.negative }} negative, {{ batch.counts.neutral }} neutral (average score {{ batch.average_score }})</h3>
+  <table>
+    <thead><tr><th>Review</th><th>Label</th><th>Score</th></tr></thead>
+    <tbody>
+      {% for r in batch.results %}
+      <tr><td>{{ r.text }}</td><td><span class="badge {{ 'green' if r.label == 'positive' else 'red' if r.label == 'negative' else 'gray' }}">{{ r.label }}</span></td><td class="num">{{ r.score }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Saved reviews</h2>
+  {% if reviews %}
+  <table>
+    <thead><tr><th>Review</th><th>Label</th><th>Score</th><th>Created</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for r in reviews %}
+      <tr>
+        <td>{{ r.text }}</td>
+        <td><span class="badge {{ 'green' if r.label == 'positive' else 'red' if r.label == 'negative' else 'gray' }}">{{ r.label }}</span></td>
+        <td class="num">{{ r.score }}</td>
+        <td>{{ r.created }}</td>
+        <td>
+          <form class="inline" method="post" action="{{ url_for('delete', review_id=r.id) }}">
+            <button class="btn small danger" type="submit" data-confirm="Delete this review?">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No reviews saved yet. Classify one above and save it.</p>
+  {% endif %}
+</div>
+{% endblock %}
